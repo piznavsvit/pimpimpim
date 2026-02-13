@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Valentine?</title>
+  <style>
+    :root{
+      --bg: #0b0b12;
+      --card: rgba(255,255,255,.06);
+      --text: #ffffff;
+    }
+    *{ box-sizing: border-box; }
+    body{
+      margin:0;
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background: radial-gradient(1200px 800px at 50% 30%, #2a0b3a, var(--bg));
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      overflow:hidden;
+    }
+
+    .card{
+      width:min(720px, 92vw);
+      padding:28px 22px 32px;
+      border-radius:24px;
+      background: var(--card);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,.12);
+      box-shadow: 0 20px 60px rgba(0,0,0,.35);
+      text-align:center;
+      position:relative;
+      z-index:2;
+    }
+
+    .top-gif{
+      width: min(360px, 80vw);
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,.12);
+      box-shadow: 0 16px 45px rgba(0,0,0,.35);
+      margin: 0 auto 16px;
+      display:block;
+    }
+
+    h1{
+      margin: 0 0 18px;
+      font-size: clamp(26px, 4vw, 44px);
+      letter-spacing: .5px;
+    }
+
+    .buttons{
+      display:flex;
+      gap:16px;
+      justify-content:center;
+      align-items:center;
+      margin-top: 18px;
+      flex-wrap: wrap;
+    }
+
+    button{
+      border:0;
+      cursor:pointer;
+      padding: 14px 22px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 18px;
+      transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+      box-shadow: 0 10px 30px rgba(0,0,0,.25);
+      user-select:none;
+    }
+    button:active{ transform: scale(.98); }
+
+    #yesBtn{
+      background: linear-gradient(135deg, #38f9d7, #43e97b);
+      color:#072012;
+      transform: scale(1);
+      will-change: transform;
+    }
+
+    #noBtn{
+      background: rgba(255,255,255,.12);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,.18);
+    }
+
+    .hint{
+      margin-top:14px;
+      opacity:.75;
+      font-size:14px;
+    }
+
+    /* Fullscreen YES mode */
+    .yes-fullscreen #yesBtn{
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      border-radius: 0;
+      font-size: clamp(28px, 6vw, 64px);
+      z-index: 9999;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      transform: none !important;
+      box-shadow:none;
+    }
+    .yes-fullscreen #noBtn{ display:none; }
+    .yes-fullscreen .card{
+      opacity:0;
+      pointer-events:none;
+    }
+
+    /* Yay screen */
+    .yay{
+      position: fixed;
+      inset: 0;
+      display:none;
+      align-items:center;
+      justify-content:center;
+      z-index: 10000;
+      text-align:center;
+      padding: 22px;
+      background: radial-gradient(1200px 800px at 50% 30%, #0b4b2f, #06100a);
+    }
+    .yay.show{ display:flex; }
+
+    .yay h2{
+      margin:0 0 16px;
+      font-size: clamp(42px, 7vw, 90px);
+      letter-spacing: 1px;
+    }
+    .yay img{
+      width: min(520px, 90vw);
+      border-radius: 18px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.35);
+      border: 1px solid rgba(255,255,255,.12);
+    }
+  </style>
+</head>
+<body>
+  <div class="card" id="card">
+    <!-- GIF на первом экране -->
+    <img class="top-gif"
+         alt="cat with flowers"
+         src="https://media.tenor.com/kkxWF2DrTRIAAAAj/cat-meme-elgatitolover.gif" />
+
+    <h1>will you be my valentine? 💘</h1>
+
+    <div class="buttons">
+      <button id="yesBtn" type="button">Yes</button>
+      <button id="noBtn" type="button">No</button>
+    </div>
+
+    <div class="hint" id="hint">👀</div>
+  </div>
+
+  <div class="yay" id="yay">
+    <div>
+      <h2>YAAAAAAY 🎉</h2>
+      <!-- GIF на последнем экране -->
+      <img
+        id="yayGif"
+        alt="clapping cat"
+        src="https://media1.tenor.com/m/r-sIqRnUnJoAAAAd/funny-jump.gif"
+      />
+    </div>
+  </div>
+
+  <script>
+    const yesBtn = document.getElementById('yesBtn');
+    const noBtn  = document.getElementById('noBtn');
+    const yay    = document.getElementById('yay');
+    const hint   = document.getElementById('hint');
+
+    // 5 нажатий "No" -> full screen
+    const maxNoClicks = 5;
+    let noClicks = 0;
+
+    // шаги увеличения YES (на 5-й "No" -> fullscreen)
+    const scaleSteps = [1, 1.35, 1.85, 2.6, 3.8]; // 0..4
+    const hints = [
+      "why no 😭",
+      "are you sure? 🥺",
+      "no is not an option 😌",
+      "okay last chance 😳",
+      "fine. YES. 😈"
+    ];
+
+    function showYay(){
+      document.body.classList.remove('yes-fullscreen');
+      yay.classList.add('show');
+    }
+
+    function updateYesSize(){
+      const stepIndex = Math.min(noClicks, scaleSteps.length - 1);
+      yesBtn.style.transform = `scale(${scaleSteps[stepIndex]})`;
+      hint.textContent = hints[Math.min(noClicks - 1, hints.length - 1)] || "👀";
+    }
+
+    noBtn.addEventListener('click', () => {
+      noClicks += 1;
+
+      if (noClicks >= maxNoClicks) {
+        document.body.classList.add('yes-fullscreen');
+        hint.textContent = "🙂";
+        return;
+      }
+
+      updateYesSize();
+    });
+
+    yesBtn.addEventListener('click', showYay);
+  </script>
+</body>
+</html>
